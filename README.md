@@ -4,7 +4,7 @@
 
 ## 技术栈
 
-- 纯前端 SPA（`index.html`），无需构建
+- 单页 SPA（`index.html`），无需构建；支持 PWA 安装到桌面，默认直达记账
 - Node.js 本地代理服务器（零依赖，内置模块）
 - 浏览器 MediaRecorder 录音 + DashScope Paraformer 异步语音转写
 - 阿里云 DashScope AI 智能解析
@@ -43,6 +43,8 @@ node server.js
 
 浏览器打开 `http://localhost:3000`
 
+服务端已配置 `DASHSCOPE_API_KEY`、`FEISHU_APP_ID` 与 `FEISHU_APP_SECRET` 时，页面会自动识别可用功能；无需在浏览器填写或保存飞书 App Secret、DashScope Key。
+
 ---
 
 ## 项目结构
@@ -80,6 +82,7 @@ node server.js
 |------|---------|------|
 | `/api/dashscope/*` | `dashscope.aliyuncs.com` | AI 调用，API Key 通过环境变量 `DASHSCOPE_API_KEY` 读取 |
 | `/api/feishu/token` | 飞书认证接口 | 服务端获取 tenant access token |
+| `/api/app/status` | 本地/Vercel 服务端 | 返回飞书与 AI 是否已配置，不返回密钥 |
 | `/api/transcribe*` | OSS + DashScope Paraformer | 提交并查询异步语音转写 |
 | `/api/*` | `open.feishu.cn/open-apis` | 飞书 API，解决 CORS |
 | `/` | 静态文件 | 服务 `index.html` 等 |
@@ -88,6 +91,7 @@ node server.js
 
 - **`DASHSCOPE_API_KEY` 绝不硬编码**：通过 `process.env` 读取，`.env` 文件已加入 `.gitignore`
 - **前端不接触 API Key**：localhost 模式下 `AIClient` 走 `/api/dashscope/` 代理，无需前端持有密钥
+- **飞书与 AI 密钥只在服务端保存**：前端仅通过 `/api/app/status` 判断功能是否可用
 
 ---
 
@@ -131,6 +135,12 @@ git push -u origin main
 | `FEISHU_APP_ID` / `FEISHU_APP_SECRET` | 服务端飞书 Token 可选 | 飞书应用凭据 |
 | `OSS_REGION` / `OSS_BUCKET` / `OSS_ACCESS_KEY_ID` / `OSS_ACCESS_KEY_SECRET` | 语音转写需要 | 临时音频上传到私有 OSS 的配置 |
 | `OSS_ENDPOINT` | 否 | 自定义 OSS Endpoint |
+
+## 手机与 PWA
+
+部署到 HTTPS 地址后，可在手机浏览器中选择“安装应用”或“添加到主屏幕”。安装后的图标默认打开记账模块。Windows Edge 可通过 `… → 应用 → 将此站点安装为应用` 安装。
+
+公开 Vercel 部署必须在项目设置中启用 Deployment Protection 或额外身份认证；环境变量不会限制访问者使用接口。
 
 ## License
 
