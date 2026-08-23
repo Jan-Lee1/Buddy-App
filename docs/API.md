@@ -9,7 +9,7 @@
 | `/api/app/status` | GET | 返回服务端飞书与 AI 是否已配置；不返回密钥。 |
 | `/api/transcribe` | POST | 接收 multipart 音频，上传 OSS 并提交 DashScope 异步转写任务。 |
 | `/api/transcribe/status?taskId=...` | GET | 查询异步转写状态并返回文本。 |
-| `/api/*` | 按原请求方法 | 通用飞书 Open API 代理；具体路径由调用方传递。 |
+| `/api/bitable/*` | 按原请求方法 | 飞书多维表 API 代理；具体路径由调用方传递。 |
 
 ## 约束
 

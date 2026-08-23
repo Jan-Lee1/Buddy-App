@@ -24,7 +24,7 @@ node server.js
 
 ## Vercel
 
-`vercel.json` 将 DashScope、飞书 token、语音转写和通用飞书代理映射到 `api/` Functions。部署后应先验证健康页面，再按 `docs/TEST.md` 执行 AI、语音和飞书集成回归。
+`vercel.json` 将 DashScope、飞书 token、语音转写和飞书多维表代理映射到 `api/` Functions。飞书请求 `/api/bitable/*` 由 `api/bitable/[...path].js` 承接。部署后应先验证健康页面，再按 `docs/TEST.md` 执行 AI、语音和飞书集成回归。
 
 ## 故障排查
 

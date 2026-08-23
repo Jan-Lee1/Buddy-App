@@ -34,8 +34,11 @@ My app/
 ├── 启动应用.bat                        # Windows 本地启动脚本
 │
 ├── api/                               # Vercel Serverless Functions
-│   ├── [...path].js                   # 通用飞书 Open API 代理
 │   ├── test.js                         # 部署连通性测试接口
+│   ├── app/
+│   │   └── status.js                   # 服务端 AI/飞书配置状态
+│   ├── bitable/
+│   │   └── [...path].js                # 飞书多维表 API 代理
 │   ├── dashscope/
 │   │   └── chat/
 │   │       └── completions.js         # DashScope 对话代理
