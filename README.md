@@ -1,6 +1,8 @@
 # 个人管理系统
 
 一个支持本地使用与线上部署的个人生活管理工具。通过文本、语音或自然语言快速记录生活信息；系统使用 AI 识别内容，用户确认后保存，并同步到飞书多维表。
+<img width="1884" height="837" alt="image" src="https://github.com/user-attachments/assets/18e15e2d-495e-4186-89dc-0ba9fbb59bcb" />
+
 
 ## 系统优势
 
