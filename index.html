@@ -360,6 +360,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",R
       <div class="habit-grid" id="habitGrid">
         <!-- Generated dynamically -->
       </div>
+      <button type="button" onclick="saveHabit()" style="margin-top:12px;padding:8px 16px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-size:14px;font-weight:600;cursor:pointer;">确认打卡</button>
     </div>
     <div class="records-scroll" id="habitRecords"><div class="records-empty"><div class="empty-icon">✅</div>暂无打卡记录</div></div>
     <div class="module-sync-row" id="syncRow-habit">
@@ -2591,8 +2592,8 @@ const HABIT_LIST = ['睡眠', '饮食', '运动', '阅读', '输出', '语言', 
 function initHabitGrid() {
   const grid = document.getElementById('habitGrid');
   grid.innerHTML = HABIT_LIST.map(h => `
-    <div class="habit-item" onclick="toggleHabitDebounced(this,'${h}')">
-      <input type="checkbox" value="${h}" id="habit-cb-${h}" onclick="event.stopPropagation();toggleHabitDebounced(this.closest('.habit-item'), '${h}');return false;">
+    <div class="habit-item" onclick="toggleHabit(this)">
+      <input type="checkbox" value="${h}" id="habit-cb-${h}" onclick="event.stopPropagation();toggleHabit(this.closest('.habit-item'));return false;">
       <label for="habit-cb-${h}" style="cursor:pointer;font-size:14px;">${h}</label>
     </div>`).join('');
   refreshHabitGrid();
@@ -2617,22 +2618,14 @@ function refreshHabitGrid() {
   }
 }
 
-let _habitDebounceTimer = null;
-function toggleHabitDebounced(el, habit) {
+function toggleHabit(el) {
   const cb = el.querySelector('input');
   const wasChecked = cb.checked;
   cb.checked = !wasChecked;
   el.classList.toggle('checked', !wasChecked);
-  // Debounce save to prevent rapid-fire writes
-  clearTimeout(_habitDebounceTimer);
-  _habitDebounceTimer = setTimeout(() => saveHabitImmediate(), 150);
 }
 
-function toggleHabit(el, habit) {
-  toggleHabitDebounced(el, habit);
-}
-
-function saveHabitImmediate() {
+function saveHabit() {
   const localSaveStartedAt = performance.now();
   const date = document.getElementById('habitDate').value;
   const checked = Array.from(document.querySelectorAll('#habitGrid input:checked')).map(cb => cb.value);

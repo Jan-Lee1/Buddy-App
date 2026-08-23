@@ -1,147 +1,134 @@
 # 个人管理系统
 
-多功能个人管理工具，支持记账、阅读、日记、习惯打卡、日程安排，集成 AI 自然语言解析 + 飞书数据同步 + 语音输入。
+一个支持本地使用与线上部署的个人生活管理工具。通过文本、语音或自然语言快速记录生活信息；系统使用 AI 识别内容，用户确认后保存，并同步到飞书多维表。
 
-## 技术栈
+## 系统优势
 
-- 单页 SPA（`index.html`），无需构建；支持 PWA 安装到桌面，默认直达记账
-- Node.js 本地代理服务器（零依赖，内置模块）
-- 浏览器 MediaRecorder 录音 + DashScope Paraformer 异步语音转写
-- 阿里云 DashScope AI 智能解析
-- 飞书 Open API 云端同步
+- **一句话快速记录**：支持文本输入、语音转文字和手动填写。
+- **AI 智能识别**：自动判断输入属于哪个模块，并提取日期、金额、时间、标题、备注等内容。
+- **批量内容处理**：一次输入多笔账单或多个明确时间段的日程，会先以临时清单呈现，支持逐项编辑、确认、删除或全部保存。
+- **人工确认机制**：AI 只负责解析，关键内容由用户确认后再保存，避免自动记录错误。
+- **本地优先**：记录先立即保存到当前设备，即使网络或飞书暂时不可用，也不会丢失。
+- **飞书多维表同步**：本地确认后的记录可同步到飞书，便于统一查看和整理。
+- **本地影子学习**：系统会根据已确认的输入与结果建立本地规则，提高后续相似输入的识别速度与准确性。
+- **多端可用**：支持本地启动、线上部署、电脑浏览器和手机桌面安装。
 
----
+## 功能模块
 
-## 快速启动
+### 记一笔账
 
-### 1. 安装 Node.js
+记录收入和支出，支持金额、分类、日期与备注识别。
 
-https://nodejs.org/ （需要 v18+）
+例如：
 
-### 2. 设置 DashScope API Key
-
-```bash
-# Windows PowerShell
-$env:DASHSCOPE_API_KEY="sk-your-api-key-here"
-
-# Windows CMD
-set DASHSCOPE_API_KEY=sk-your-api-key-here
-
-# macOS / Linux
-export DASHSCOPE_API_KEY="sk-your-api-key-here"
+```text
+午饭花了 28 元
+工资到账 8000 元
+西瓜 12 元，牛奶 18 元
 ```
 
-申请地址：https://dashscope.console.aliyun.com/
+多笔明确金额的内容会进入临时购物车，确认后可逐项或批量保存。
 
-### 3. 启动
+### 习惯打卡
+
+记录当天的睡眠、饮食、运动、阅读、输出、语言、技能、计划、情绪和冥想等习惯完成情况。
+
+### 阅读记录
+
+记录书名、阅读方式、阅读进度、阅读感悟、阅读问题、字数和分类。
+
+### 写日记
+
+记录当天的情绪、能量、收获、复盘与一句话总结。
+
+### 日程安排
+
+记录日程标题、开始时间、结束时间和备注。
+
+一次输入多个时间段时，会生成可编辑的日程清单；支持逐项确认、全部确认、逐项删除和全部删除。
+
+## 使用说明
+
+### 记录内容
+
+进入对应模块后，可以：
+
+- 输入文字；
+- 使用语音输入，将语音转为文字；
+- 手动补充或修改识别结果；
+- 点击确认保存。
+
+AI 解析后的内容不会直接写入记录，用户确认后才会保存。
+
+### 批量确认
+
+记账和日程支持一次输入多条内容。
+
+系统会先将内容放入临时清单。你可以修改每一项，再选择：
+
+- 确认单项；
+- 删除单项；
+- 全部确认；
+- 全部删除。
+
+### 数据保存与同步
+
+确认保存后，系统会：
+
+```text
+先保存到本地
+→ 立即显示在当前页面
+→ 在后台同步到飞书多维表
+```
+
+本地保存不会等待飞书响应。飞书同步失败时，记录仍保留在本地，可稍后重新同步。
+
+## 启动应用
+
+### 本地启动
+
+安装 Node.js 18 或更高版本后，在项目目录运行：
 
 ```bash
 npm start
-# 或
+```
+
+或：
+
+```bash
 node server.js
 ```
 
-浏览器打开 `http://localhost:3000`
+浏览器访问：
 
-服务端已配置 `DASHSCOPE_API_KEY`、`FEISHU_APP_ID` 与 `FEISHU_APP_SECRET` 时，页面会自动识别可用功能；无需在浏览器填写或保存飞书 App Secret、DashScope Key。
-
----
-
-## 项目结构
-
-```
-.
-├── AGENTS.md           # Codex 项目入口
-├── index.html          # 前端主页面（SPA）
-├── server.js           # 本地代理服务器
-├── package.json        # 项目配置
-├── 启动应用.bat         # Windows 一键启动脚本
-├── .env.example        # 环境变量示例
-├── docs/               # 项目、架构、接口、运维等文档
-├── tasks/              # 当前任务与任务归档
-└── .gitignore          # Git 忽略规则
+```text
+http://localhost:3000/
 ```
 
-## 项目文档
+请不要直接双击打开 `index.html`。
 
-- [项目定义](docs/PROJECT.md)
-- [当前需求](docs/REQUIREMENTS.md)
-- [系统架构](docs/ARCHITECTURE.md)
-- [接口说明](docs/API.md)
-- [数据与存储](docs/DATABASE.md)
-- [安全与隐私](docs/SECURITY.md)
-- [部署与运行](docs/OPERATIONS.md)
-- [测试策略](docs/TEST.md)
-- [重要问题](docs/ISSUES.md)
-- [技术决策](docs/DECISIONS.md)
-- [变更记录](docs/CHANGELOG.md)
+### 线上部署
 
-### server.js 功能
+项目支持部署到 Vercel。部署后，在 Vercel 环境变量中配置飞书、AI 和语音转写所需密钥即可使用。
 
-| 路径 | 代理目标 | 说明 |
-|------|---------|------|
-| `/api/dashscope/*` | `dashscope.aliyuncs.com` | AI 调用，API Key 通过环境变量 `DASHSCOPE_API_KEY` 读取 |
-| `/api/feishu/token` | 飞书认证接口 | 服务端获取 tenant access token |
-| `/api/app/status` | 本地/Vercel 服务端 | 返回飞书与 AI 是否已配置，不返回密钥 |
-| `/api/transcribe*` | OSS + DashScope Paraformer | 提交并查询异步语音转写 |
-| `/api/*` | `open.feishu.cn/open-apis` | 飞书 API，解决 CORS |
-| `/` | 静态文件 | 服务 `index.html` 等 |
+线上环境应使用 HTTPS 地址访问。
 
-### 安全设计
+## 手机使用与安装
 
-- **`DASHSCOPE_API_KEY` 绝不硬编码**：通过 `process.env` 读取，`.env` 文件已加入 `.gitignore`
-- **前端不接触 API Key**：localhost 模式下 `AIClient` 走 `/api/dashscope/` 代理，无需前端持有密钥
-- **飞书与 AI 密钥只在服务端保存**：前端仅通过 `/api/app/status` 判断功能是否可用
+部署到 HTTPS 地址后，可将应用安装到手机桌面：
 
----
+- Android：浏览器中选择“安装应用”或“添加到主屏幕”。
+- iPhone：Safari 分享菜单中选择“添加到主屏幕”。
+- Windows Edge：选择 `… → 应用 → 将此站点安装为应用`。
 
-## 部署到 GitHub
+安装后的应用默认进入“记一笔账”。
 
-### 安装 Git
+## 服务端配置
 
-如果未安装：https://git-scm.com/downloads
+飞书与 AI 密钥仅保存在服务端环境变量中，浏览器和手机端无需填写或保存密钥。
 
-### 推送步骤
-
-```bash
-cd "D:\software\CodeBuddy CN\My app"
-
-# 1. 初始化仓库
-git init
-
-# 2. 暂存所有文件
-git add --all
-
-# 3. 提交
-git commit -m "feat: 个人管理系统 v1.0"
-
-# 4. 关联远程仓库（先在 GitHub 创建新仓库，然后复制地址）
-git remote add origin https://github.com/你的用户名/仓库名.git
-
-# 5. 推送
-git branch -M main
-git push -u origin main
+```text
+DASHSCOPE_API_KEY=
+FEISHU_APP_ID=
+FEISHU_APP_SECRET=
 ```
-
-> **注意**：请先在 https://github.com/new 创建一个空仓库（不要勾选 README/.gitignore），然后替换第 4 步的地址。
-
----
-
-## 环境变量
-
-| 变量 | 必填 | 说明 |
-|------|------|------|
-| `DASHSCOPE_API_KEY` | AI/语音需要 | 阿里云 DashScope API Key |
-| `FEISHU_APP_ID` / `FEISHU_APP_SECRET` | 服务端飞书 Token 可选 | 飞书应用凭据 |
-| `OSS_REGION` / `OSS_BUCKET` / `OSS_ACCESS_KEY_ID` / `OSS_ACCESS_KEY_SECRET` | 语音转写需要 | 临时音频上传到私有 OSS 的配置 |
-| `OSS_ENDPOINT` | 否 | 自定义 OSS Endpoint |
-
-## 手机与 PWA
-
-部署到 HTTPS 地址后，可在手机浏览器中选择“安装应用”或“添加到主屏幕”。安装后的图标默认打开记账模块。Windows Edge 可通过 `… → 应用 → 将此站点安装为应用` 安装。
-
-公开 Vercel 部署必须在项目设置中启用 Deployment Protection 或额外身份认证；环境变量不会限制访问者使用接口。
-
-## License
-
-MIT
