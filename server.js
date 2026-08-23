@@ -94,6 +94,7 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -373,6 +374,18 @@ function proxyFeishuToken(req, res) {
   proxyReq.end();
 }
 
+function sendAppStatus(res) {
+  res.writeHead(200, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Access-Control-Allow-Origin': '*',
+  });
+  res.end(JSON.stringify({
+    feishu: !!(FEISHU_APP_ID && FEISHU_APP_SECRET),
+    ai: !!DASHSCOPE_API_KEY,
+  }));
+}
+
 /* ================================================================
  *  TRANSCRIBE: 语音转写 (MediaRecorder → Paraformer)
  *  接收音频文件 → 异步提交 DashScope Paraformer → 轮询结果 → 返回文本
@@ -590,6 +603,11 @@ const server = http.createServer((req, res) => {
       'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-DashScope-Key',
     });
     res.end();
+    return;
+  }
+
+  if (req.url === '/api/app/status' && req.method === 'GET') {
+    sendAppStatus(res);
     return;
   }
 

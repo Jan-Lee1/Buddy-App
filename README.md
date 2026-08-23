@@ -6,7 +6,7 @@
 
 - 纯前端 SPA（`index.html`），无需构建
 - Node.js 本地代理服务器（零依赖，内置模块）
-- Chrome Web Speech API 语音识别
+- 浏览器 MediaRecorder 录音 + DashScope Paraformer 异步语音转写
 - 阿里云 DashScope AI 智能解析
 - 飞书 Open API 云端同步
 
@@ -49,19 +49,38 @@ node server.js
 
 ```
 .
+├── AGENTS.md           # Codex 项目入口
 ├── index.html          # 前端主页面（SPA）
 ├── server.js           # 本地代理服务器
 ├── package.json        # 项目配置
 ├── 启动应用.bat         # Windows 一键启动脚本
 ├── .env.example        # 环境变量示例
+├── docs/               # 项目、架构、接口、运维等文档
+├── tasks/              # 当前任务与任务归档
 └── .gitignore          # Git 忽略规则
 ```
+
+## 项目文档
+
+- [项目定义](docs/PROJECT.md)
+- [当前需求](docs/REQUIREMENTS.md)
+- [系统架构](docs/ARCHITECTURE.md)
+- [接口说明](docs/API.md)
+- [数据与存储](docs/DATABASE.md)
+- [安全与隐私](docs/SECURITY.md)
+- [部署与运行](docs/OPERATIONS.md)
+- [测试策略](docs/TEST.md)
+- [重要问题](docs/ISSUES.md)
+- [技术决策](docs/DECISIONS.md)
+- [变更记录](docs/CHANGELOG.md)
 
 ### server.js 功能
 
 | 路径 | 代理目标 | 说明 |
 |------|---------|------|
 | `/api/dashscope/*` | `dashscope.aliyuncs.com` | AI 调用，API Key 通过环境变量 `DASHSCOPE_API_KEY` 读取 |
+| `/api/feishu/token` | 飞书认证接口 | 服务端获取 tenant access token |
+| `/api/transcribe*` | OSS + DashScope Paraformer | 提交并查询异步语音转写 |
 | `/api/*` | `open.feishu.cn/open-apis` | 飞书 API，解决 CORS |
 | `/` | 静态文件 | 服务 `index.html` 等 |
 
@@ -108,7 +127,10 @@ git push -u origin main
 
 | 变量 | 必填 | 说明 |
 |------|------|------|
-| `DASHSCOPE_API_KEY` | 是 | 阿里云 DashScope API Key |
+| `DASHSCOPE_API_KEY` | AI/语音需要 | 阿里云 DashScope API Key |
+| `FEISHU_APP_ID` / `FEISHU_APP_SECRET` | 服务端飞书 Token 可选 | 飞书应用凭据 |
+| `OSS_REGION` / `OSS_BUCKET` / `OSS_ACCESS_KEY_ID` / `OSS_ACCESS_KEY_SECRET` | 语音转写需要 | 临时音频上传到私有 OSS 的配置 |
+| `OSS_ENDPOINT` | 否 | 自定义 OSS Endpoint |
 
 ## License
 

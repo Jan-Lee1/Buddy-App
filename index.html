@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>个人管理系统 · 飞书同步</title>
+<meta name="theme-color" content="#2E75B6">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <style>
 /* ===== Variables ===== */
 :root{
@@ -188,6 +191,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",R
 .cart-preview .cart-actions .btn-cart-save:hover{background:#1d5fa5;}
 .cart-preview .cart-actions .btn-cart-clear{background:#fff;color:var(--red);}
 .cart-preview .cart-actions .btn-cart-clear:hover{background:#fee;}
+.schedule-cart-item{display:grid;grid-template-columns:1.2fr 1.5fr 1.5fr 1.2fr auto;gap:6px;align-items:center;padding:7px 0;border-bottom:1px dashed #e0e0e0;}
+.schedule-cart-item:last-child{border-bottom:none;}
+.schedule-cart-item input{min-width:0;padding:6px 7px;border:1px solid var(--gray);border-radius:6px;font:inherit;font-size:12px;}
+.schedule-cart-item .cart-actions{margin:0;gap:4px;}
+@media(max-width:768px){.schedule-cart-item{grid-template-columns:1fr 1fr;}.schedule-cart-item input:first-child,.schedule-cart-item input:last-of-type{grid-column:span 2;}.schedule-cart-item .cart-actions{grid-column:span 2;justify-content:flex-end;}}
 
 /* ===== AI Confirm Toast ===== */
 .ai-confirm-bar{
@@ -441,6 +449,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",R
         <input type="text" id="scheduleNote" placeholder="备注" style="width:100px;padding:6px 8px;border:1px solid var(--gray);border-radius:8px;font-size:13px;">
         <button onclick="addScheduleManual()" id="scheduleManualBtn" disabled style="padding:6px 14px;border-radius:8px;border:none;background:var(--blue);color:#fff;font-size:13px;cursor:pointer;">确认</button>
       </div>
+      <div class="cart-preview" id="scheduleCartPreview">
+        <h4>📅 临时日程清单 <span style="color:var(--sub);font-weight:400;" id="scheduleCartCount"></span></h4>
+        <div id="scheduleCartItems"></div>
+        <div class="cart-actions">
+          <button class="btn-cart-clear" onclick="clearScheduleCart()">全部删除</button>
+          <button class="btn-cart-save" onclick="saveScheduleCart()">💾 全部确认</button>
+        </div>
+      </div>
     </div>
     <div class="records-scroll" id="scheduleRecords"><div class="records-empty"><div class="empty-icon">📅</div>暂无日程</div></div>
     <div class="module-sync-row" id="syncRow-schedule">
@@ -462,18 +478,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",R
       <option value="0">关闭（使用本地规则解析）</option>
       <option value="1">开启（优先使用 AI 解析）</option>
     </select>
-    <label>API Base URL</label>
-    <input type="text" id="cfgAiBaseUrl" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
-    <label>API Key</label>
-    <input type="password" id="cfgAiKey" placeholder="sk-...">
+    <div id="serverAiStatus" style="font-size:12px;color:var(--sub);margin:2px 0 8px;"></div>
     <label>模型名称</label>
     <input type="text" id="cfgAiModel" placeholder="qwen3.7-max">
 
     <h3 style="font-size:14px;margin:18px 0 8px;color:var(--sub);">📋 飞书配置</h3>
-    <label>飞书 App ID <span style="color:var(--red)">*</span></label>
-    <input type="text" id="cfgAppId" placeholder="cli_xxxxxxxxxxxxxxxx">
-    <label>飞书 App Secret <span style="color:var(--red)">*</span></label>
-    <input type="password" id="cfgAppSecret" placeholder="••••••••">
+    <div id="serverFeishuStatus" style="font-size:12px;color:var(--sub);margin:2px 0 8px;"></div>
     <label>Base Token <span style="color:var(--red)">*</span></label>
     <input type="text" id="cfgBaseToken" placeholder="ZgdibzjlCazLvRsFErnc5QcJnlc">
 
@@ -543,15 +553,29 @@ async function loadConfig() {
     const fromDB = await DBBackup.getConfig('main');
     if (fromDB) return fromDB;
   } catch {}
-  return { appId: '', appSecret: '', baseToken: 'ZgdibzjlCazLvRsFErnc5QcJnlc', tables: { ...DEFAULT_TABLES } };
+  return { baseToken: 'ZgdibzjlCazLvRsFErnc5QcJnlc', tables: { ...DEFAULT_TABLES } };
 }
 function saveConfigObj(c) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
   DBBackup.setConfig('main', c);
 }
 
-let cfg = { appId: '', appSecret: '', baseToken: 'ZgdibzjlCazLvRsFErnc5QcJnlc', tables: { ...DEFAULT_TABLES } };
-function hasCredentials() { return !!(cfg.appId && cfg.appSecret && cfg.baseToken); }
+let cfg = { baseToken: 'ZgdibzjlCazLvRsFErnc5QcJnlc', tables: { ...DEFAULT_TABLES } };
+let serverConfig = { checked: false, feishu: false, ai: false };
+function hasCredentials() { return !!(cfg.baseToken && serverConfig.feishu); }
+
+async function loadServerConfig() {
+  if (location.protocol === 'file:') return serverConfig;
+  try {
+    const resp = await fetch('/api/app/status');
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    serverConfig = { checked: true, feishu: !!data.feishu, ai: !!data.ai };
+  } catch (error) {
+    console.warn('服务端配置状态读取失败:', error.message);
+  }
+  return serverConfig;
+}
 
 // Auto-migrate old table IDs to new Base (2026-08-02)
 function migrateConfig() {
@@ -927,31 +951,7 @@ const FeishuAPI = {
       console.log('[Feishu] 服务端Token端点不可用，回退到前端凭据模式:', e.message);
     }
 
-    // ── 第二步：回退：前端发送 App Secret 通过 /api 代理到飞书 ──
-    if (!hasCredentials()) throw new Error('请先配置飞书 App ID 和 App Secret');
-    try {
-      const resp = await fetch('/api/auth/v3/tenant_access_token/internal', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-        body: JSON.stringify({ app_id: cfg.appId, app_secret: cfg.appSecret })
-      });
-      const json = await resp.json();
-      if (json.code !== 0) {
-        let hint = '';
-        if (json.code === 10003) hint = '（AppID 不存在，请检查应用是否在飞书开发者后台创建）';
-        else if (json.code === 10014) hint = '（AppSecret 错误，请从飞书开发者后台复制正确的秘钥）';
-        else if (json.code === 91024) hint = '（应用未发布或未启用，请在飞书开发者后台「版本管理与发布」中创建并发布版本）';
-        throw new Error(`获取Token失败: ${json.msg} (${json.code}) ${hint}`);
-      }
-      this._token = json.tenant_access_token;
-      this._tokenExpires = Date.now() + (json.expire - 300) * 1000;
-      return this._token;
-    } catch (e) {
-      if (e.name === 'TypeError' || e.message === 'Failed to fetch') {
-        throw new Error('代理服务器未响应，请确认已运行 node server.js 并通过 http://localhost:3000 访问');
-      }
-      throw e;
-    }
+    throw new Error('服务端飞书凭据未配置或不可用');
   },
 
   async _call(method, path, body) {
@@ -1415,6 +1415,18 @@ const Engine = {
   }
 };
 
+function extractScheduleItems(text) {
+  const normalized = Engine._normalizeCnTime(text);
+  const ranges = [...normalized.matchAll(/\d{1,2}[点:时](?:\d{1,2}分?)?\s*[到至\-~～]\s*\d{1,2}[点:时](?:\d{1,2}分?)?/g)];
+  if (ranges.length < 2) return null;
+  const inheritedDate = (normalized.match(/今天|今日|明天|明日|后天/) || [''])[0];
+  return ranges.map((range, index) => {
+    let part = normalized.slice(range.index, index + 1 < ranges.length ? ranges[index + 1].index : normalized.length).trim();
+    if (inheritedDate && !/今天|今日|明天|明日|后天/.test(part)) part = inheritedDate + part;
+    return Engine.parseSchedule(part);
+  }).filter(item => item && item.日程标题);
+}
+
 /* ===================================================================
  *   AI CLIENT — OpenAI-compatible API
  * =================================================================== */
@@ -1422,16 +1434,10 @@ const AIClient = {
   async chat(messages, options) {
     const aiCfg = (cfg && cfg.ai) || {};
     const model = aiCfg.model || 'qwen3.7-max';
-    const apiKey = aiCfg.key || '';
-
-    if (!apiKey) throw new Error('\u672a\u914d\u7f6e AI API Key');
 
     const resp = await fetch('/api/dashscope/chat/completions', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-DashScope-Key': apiKey,
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model,
         messages,
@@ -1497,6 +1503,7 @@ async function aiParseInput(text, currentModule) {
 - 日程只有在用户明确结束时间或时长时才填写结束时间，不能假设持续一小时
 - 当前模块是 ${currentModule}，如果内容明显属于其他模块，请在 JSON 中返回正确的 module 字段
 - 如果用户一次性说了多笔消费（如"西瓜6块，牛奶7块"），请返回 items 数组格式
+- 如果用户一次性输入多个日程，且每条都有独立的开始—结束时间段，请返回 { module: "schedule", items: [{日程标题,开始时间,结束时间,备注}] }；只有一条时仍返回单条 schedule 对象
 - 日记的今日收获、关键复盘、一句话只能提取用户明确表达的内容；未表达时返回空字符串
 - 日记的能量只有用户明确表达星级时才填写；否则返回空字符串，由表单保留当前默认选择
 - finance 分类严禁使用列表之外的词：如"餐饮"应写"食"，"交通"应写"行"，"工资到账"应写"工资收入"`;
@@ -1972,6 +1979,76 @@ function saveCartToFinance() {
   finishLocalSave('finance', localSaveStartedAt);
 }
 
+const ScheduleCart = {
+  _items: [],
+
+  add(data) {
+    this._items.push({
+      id: genUUID(),
+      日程标题: data.日程标题 || data.记录标题 || '日程安排',
+      开始时间: (data.开始时间 || data.开始日期 || '').replace(/\//g, '-').replace(' ', 'T'),
+      结束时间: (data.结束时间 || data.结束日期 || '').replace(/\//g, '-').replace(' ', 'T'),
+      备注: data.备注 || ''
+    });
+    this._render();
+  },
+
+  update(id, field, value) {
+    const item = this._items.find(entry => entry.id === id);
+    if (item) item[field] = value;
+  },
+
+  remove(id) {
+    this._items = this._items.filter(item => item.id !== id);
+    this._render();
+  },
+
+  clear() {
+    this._items = [];
+    this._render();
+  },
+
+  save(ids) {
+    const selected = this._items.filter(item => ids.includes(item.id));
+    if (!selected.length) return;
+    if (selected.some(item => !item.日程标题.trim())) { showToast('请填写日程标题后再确认', 'error'); return; }
+    const startedAt = performance.now();
+    selected.forEach(({ id, ...data }) => DataManager.add('schedule', data));
+    this._items = this._items.filter(item => !selected.some(saved => saved.id === item.id));
+    this._render();
+    SyncManager.updateModuleUI('schedule');
+    updateModuleBadges();
+    showToast(`已保存 ${selected.length} 项日程，本地同步中`, 'success');
+    finishLocalSave('schedule', startedAt);
+  },
+
+  saveOne(id) { this.save([id]); },
+  saveAll() { this.save(this._items.map(item => item.id)); },
+
+  _render() {
+    const preview = document.getElementById('scheduleCartPreview');
+    const itemsEl = document.getElementById('scheduleCartItems');
+    const countEl = document.getElementById('scheduleCartCount');
+    if (!preview || !itemsEl) return;
+    if (!this._items.length) { preview.classList.remove('show'); return; }
+    preview.classList.add('show');
+    countEl.textContent = `(${this._items.length}项)`;
+    itemsEl.innerHTML = this._items.map(item => `
+      <div class="schedule-cart-item">
+        <input value="${this._esc(item.日程标题)}" aria-label="日程标题" oninput="ScheduleCart.update('${item.id}','日程标题',this.value)">
+        <input type="datetime-local" value="${this._esc(item.开始时间)}" aria-label="开始时间" oninput="ScheduleCart.update('${item.id}','开始时间',this.value)">
+        <input type="datetime-local" value="${this._esc(item.结束时间)}" aria-label="结束时间" oninput="ScheduleCart.update('${item.id}','结束时间',this.value)">
+        <input value="${this._esc(item.备注)}" aria-label="备注" placeholder="备注" oninput="ScheduleCart.update('${item.id}','备注',this.value)">
+        <div class="cart-actions"><button class="btn-cart-save" onclick="ScheduleCart.saveOne('${item.id}')">确认</button><button class="btn-cart-clear" onclick="ScheduleCart.remove('${item.id}')">删除</button></div>
+      </div>`).join('');
+  },
+
+  _esc(value) { return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+};
+
+function clearScheduleCart() { ScheduleCart.clear(); }
+function saveScheduleCart() { ScheduleCart.saveAll(); }
+
 /* ===================================================================
  *   MEMORY / AUDIT LOG
  * =================================================================== */
@@ -2255,7 +2332,7 @@ async function processModuleInput(module) {
   let usedAI = false;
   let usedLocal = false;
 
-  const aiEnabled = !!(cfg.ai && cfg.ai.enabled && cfg.ai.key);
+  const aiEnabled = !!(cfg.ai && cfg.ai.enabled && serverConfig.ai);
 
   // AI is authoritative whenever it is configured. Local rules are only a
   // fallback, so a stale learned rule cannot prevent AI from correcting it.
@@ -2330,6 +2407,22 @@ async function processModuleInput(module) {
         return;
     }
     Debug.log('NLP 解析成功', 'ok');
+  }
+
+  // Multiple time ranges are independent schedule entries. Keep them editable
+  // until the user confirms one or all of them.
+  if (module === 'schedule') {
+    const items = Array.isArray(result.items) && result.items.length > 1 ? result.items : extractScheduleItems(text);
+    if (items && items.length > 1) {
+      items.forEach(item => ScheduleCart.add(item));
+      Debug.log(`日程清单添加 ${items.length} 项`, 'ok');
+      showToast(`已添加 ${items.length} 项日程，请确认`, 'success');
+      clearLastAiParse('schedule');
+      input.value = '';
+      input.style.height = 'auto';
+      return;
+    }
+    if (Array.isArray(result.items) && result.items.length === 1) result = { ...result.items[0], module: 'schedule' };
   }
 
   // AI may return one finance item for an utterance that explicitly contains
@@ -2758,8 +2851,6 @@ function updateSyncAllButton() {
  * =================================================================== */
 function openSettings() {
   document.getElementById('settingsModal').classList.remove('hidden');
-  document.getElementById('cfgAppId').value = cfg.appId || '';
-  document.getElementById('cfgAppSecret').value = cfg.appSecret || '';
   document.getElementById('cfgBaseToken').value = cfg.baseToken || 'ZgdibzjlCazLvRsFErnc5QcJnlc';
   document.getElementById('cfgTableBill').value = cfg.tables.bill || '';
   document.getElementById('cfgTableHabit').value = cfg.tables.habit || '';
@@ -2767,17 +2858,15 @@ function openSettings() {
   document.getElementById('cfgTableDiary').value = cfg.tables.diary || '';
   document.getElementById('cfgTableDay').value = cfg.tables.day || '';
   document.getElementById('cfgAiEnabled').value = (cfg.ai && cfg.ai.enabled) ? '1' : '0';
-  document.getElementById('cfgAiBaseUrl').value = (cfg.ai && cfg.ai.baseUrl) || 'https://dashscope.aliyuncs.com/compatible-mode/v1';
-  document.getElementById('cfgAiKey').value = (cfg.ai && cfg.ai.key) || '';
   document.getElementById('cfgAiModel').value = (cfg.ai && cfg.ai.model) || 'qwen3.7-max';
+  document.getElementById('serverFeishuStatus').textContent = serverConfig.feishu ? '服务端飞书凭据已配置' : '服务端飞书凭据未配置';
+  document.getElementById('serverAiStatus').textContent = serverConfig.ai ? '服务端 AI 密钥已配置' : '服务端 AI 密钥未配置';
   updateStorageHealth();
 }
 
 function closeSettings() { document.getElementById('settingsModal').classList.add('hidden'); }
 
 function saveSettings() {
-  cfg.appId = document.getElementById('cfgAppId').value.trim();
-  cfg.appSecret = document.getElementById('cfgAppSecret').value.trim();
   cfg.baseToken = document.getElementById('cfgBaseToken').value.trim() || 'ZgdibzjlCazLvRsFErnc5QcJnlc';
   cfg.tables.bill = document.getElementById('cfgTableBill').value.trim();
   cfg.tables.habit = document.getElementById('cfgTableHabit').value.trim();
@@ -2786,8 +2875,6 @@ function saveSettings() {
   cfg.tables.day = document.getElementById('cfgTableDay').value.trim();
   if (!cfg.ai) cfg.ai = {};
   cfg.ai.enabled = document.getElementById('cfgAiEnabled').value === '1';
-  cfg.ai.baseUrl = document.getElementById('cfgAiBaseUrl').value.trim() || 'https://dashscope.aliyuncs.com/compatible-mode/v1';
-  cfg.ai.key = document.getElementById('cfgAiKey').value.trim();
   cfg.ai.model = document.getElementById('cfgAiModel').value.trim() || 'qwen3.7-max';
   saveConfigObj(cfg);
   closeSettings();
@@ -2803,8 +2890,8 @@ function updateStorageHealth() {
   let msgs = [];
   try {
     const cfgRaw = localStorage.getItem(STORAGE_KEY);
-    const hasCfg = !!(cfgRaw && JSON.parse(cfgRaw).appId);
-    msgs.push(`localStorage: ${hasCfg ? '有配置' : '无配置'}`);
+    const hasCfg = !!(cfgRaw && JSON.parse(cfgRaw).baseToken);
+    msgs.push(`本地业务配置: ${hasCfg ? '已保存' : '使用默认值'}`);
   } catch { msgs.push('localStorage: 异常'); }
   try {
     let total = 0;
@@ -2988,11 +3075,22 @@ function clearLastAiParse(module) {
     if (loaded) cfg = loaded;
   } catch (e) { console.warn('Config load failed:', e); }
 
+  // 密钥只保留在服务端；清理旧版本遗留在浏览器中的凭据。
+  const hadBrowserSecrets = !!(cfg.appId || cfg.appSecret || cfg.ai?.key || cfg.ai?.baseUrl);
+  delete cfg.appId;
+  delete cfg.appSecret;
+  if (cfg.ai) {
+    delete cfg.ai.key;
+    delete cfg.ai.baseUrl;
+  }
+  await loadServerConfig();
+
   // 确保 AI 配置和基础字段始终有默认值（手机端首次打开时依赖此兜底）
   if (!cfg.ai) cfg.ai = {};
-  if (!cfg.ai.baseUrl) cfg.ai.baseUrl = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
   if (!cfg.ai.model) cfg.ai.model = 'qwen3.7-max';
+  if (cfg.ai.enabled == null) cfg.ai.enabled = serverConfig.ai;
   if (!cfg.baseToken) cfg.baseToken = 'ZgdibzjlCazLvRsFErnc5QcJnlc';
+  if (hadBrowserSecrets) saveConfigObj(cfg);
 
   // On first visit, auto-open settings
   if (!hasCredentials()) {
@@ -3071,8 +3169,13 @@ function clearLastAiParse(module) {
   // Restore pre-config table IDs
   if (!cfg.tables || !cfg.tables.bill) { cfg.tables = { ...DEFAULT_TABLES }; saveConfigObj(cfg); }
 
-  // Default module
-  switchModule('finance');
+  // Home-screen entry defaults to finance; ?module=... keeps other module links usable.
+  const launchModule = new URLSearchParams(location.search).get('module');
+  switchModule(['finance', 'habit', 'reading', 'diary', 'schedule'].includes(launchModule) ? launchModule : 'finance');
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('/service-worker.js').catch(error => console.warn('Service worker 注册失败:', error));
+  }
 
   // Mobile setup
   if (window.innerWidth <= 768) {
