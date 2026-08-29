@@ -3,17 +3,11 @@
  * /api/bitable/* → open.feishu.cn/open-apis/bitable/*
  */
 const https = require('https');
+const { applyCors } = require('../../cors');
 const FEISHU_HOST = 'open.feishu.cn';
 
 module.exports = async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-
-  if (req.method === 'OPTIONS') {
-    res.status(204).end();
-    return;
-  }
+  if (applyCors(req, res)) return;
 
   try {
     const pathSegments = req.query && req.query.path;
@@ -38,7 +32,7 @@ module.exports = async function handler(req, res) {
         const chunks = [];
         proxyRes.on('data', (chunk) => chunks.push(chunk));
         proxyRes.on('end', () => {
-          const responseHeaders = { ...proxyRes.headers, 'Access-Control-Allow-Origin': '*' };
+          const responseHeaders = { ...proxyRes.headers };
           delete responseHeaders['transfer-encoding'];
           delete responseHeaders['content-encoding'];
           res.writeHead(proxyRes.statusCode || 200, responseHeaders);

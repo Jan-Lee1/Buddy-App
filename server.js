@@ -11,6 +11,7 @@
 const http = require('http');
 const https = require('https');
 const crypto = require('crypto');
+const { applyCors } = require('./cors');
 const PORT = 3000;
 const STATIC_DIR = __dirname;
 
@@ -191,10 +192,6 @@ function proxyToDashScope(req, res) {
           resHeaders[key] = proxyRes.headers[key];
         }
       }
-      resHeaders['Access-Control-Allow-Origin'] = '*';
-      resHeaders['Access-Control-Allow-Methods'] = 'GET, POST, PUT, OPTIONS';
-      resHeaders['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-DashScope-Key';
-
       res.writeHead(proxyRes.statusCode, resHeaders);
 
       proxyRes.on('end', () => {
@@ -267,10 +264,6 @@ function proxyToFeishu(req, res) {
           resHeaders[key] = proxyRes.headers[key];
         }
       }
-      resHeaders['Access-Control-Allow-Origin'] = '*';
-      resHeaders['Access-Control-Allow-Methods'] = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
-      resHeaders['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-DashScope-Key';
-
       res.writeHead(proxyRes.statusCode, resHeaders);
 
       proxyRes.on('end', () => {
@@ -338,14 +331,12 @@ function proxyFeishuToken(req, res) {
         console.log(`[FeishuToken] Response ${proxyRes.statusCode}: code=${json.code}, msg=${json.msg}`);
         res.writeHead(proxyRes.statusCode, {
           'Content-Type': 'application/json; charset=utf-8',
-          'Access-Control-Allow-Origin': '*',
         });
         res.end(data);
       } catch (e) {
         console.error('[FeishuToken] 解析响应失败:', e.message);
         res.writeHead(502, {
           'Content-Type': 'application/json; charset=utf-8',
-          'Access-Control-Allow-Origin': '*',
         });
         res.end(JSON.stringify({ code: -1, msg: '飞书Token响应解析失败' }));
       }
@@ -356,7 +347,6 @@ function proxyFeishuToken(req, res) {
     console.error('[FeishuToken Error]', err.message);
     res.writeHead(502, {
       'Content-Type': 'application/json; charset=utf-8',
-      'Access-Control-Allow-Origin': '*',
     });
     res.end(JSON.stringify({ code: -1, msg: '飞书Token获取失败: ' + err.message }));
   });
@@ -365,7 +355,6 @@ function proxyFeishuToken(req, res) {
     proxyReq.destroy();
     res.writeHead(504, {
       'Content-Type': 'application/json; charset=utf-8',
-      'Access-Control-Allow-Origin': '*',
     });
     res.end(JSON.stringify({ code: -1, msg: '飞书Token获取超时' }));
   });
@@ -378,7 +367,6 @@ function sendAppStatus(res) {
   res.writeHead(200, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
-    'Access-Control-Allow-Origin': '*',
   });
   res.end(JSON.stringify({
     feishu: !!(FEISHU_APP_ID && FEISHU_APP_SECRET),
@@ -559,7 +547,7 @@ async function handleTranscribeStatus(req, res) {
 }
 
 function sendTranscribeJson(res, statusCode, data) {
-  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(data));
 }
 
@@ -595,16 +583,7 @@ function proxyToTranscribe(req, res) {
 const server = http.createServer((req, res) => {
   console.log(`[Request] ${req.method} ${req.url}`);
 
-  // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-DashScope-Key',
-    });
-    res.end();
-    return;
-  }
+  if (applyCors(req, res)) return;
 
   if (req.url === '/api/app/status' && req.method === 'GET') {
     sendAppStatus(res);

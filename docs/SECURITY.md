@@ -1,21 +1,21 @@
-# 安全与隐私约束
+# 安全与隐私
 
-## Secret 管理
+## 密钥边界
 
-- `DASHSCOPE_API_KEY`、`FEISHU_APP_ID`、`FEISHU_APP_SECRET` 以及 `OSS_ACCESS_KEY_ID`、`OSS_ACCESS_KEY_SECRET` 由服务端环境变量提供。
-- `.env` 不应提交到版本库；文档、测试输出和日志不得包含完整 token、secret 或签名 URL。
-- Vercel 部署必须在平台环境变量中配置服务端密钥。
-- 前端不保存飞书 App ID/App Secret 或 DashScope Key；旧版浏览器配置会在启动时清除。
+- `DASHSCOPE_API_KEY`、`FEISHU_APP_ID`、`FEISHU_APP_SECRET` 与 OSS Access Key 仅存于本地 `.env`、系统环境变量或 Vercel 环境变量。
+- `.env` 已被 Git 忽略；不得提交真实密钥、token、签名 URL、录音或个人记录。
+- 页面启动会删除旧版浏览器配置中的 App ID、App Secret 与 DashScope Key。
+- `/api/app/status` 只返回可用性布尔值；代理不得回显密钥。
 
-## 数据边界
+## 个人数据
 
-- 个人账单、日记、习惯、阅读和日程属于隐私数据，默认保存在当前浏览器并按配置同步到飞书。
-- 浏览器本地存储不是加密保险库；使用共享设备时应清理本地数据并保护浏览器配置。
-- ASR 音频上传到私有 OSS 后使用短时签名 URL 供 DashScope 读取；应配置 OSS 生命周期规则清理临时对象。
+账单、日记、日程、语音和本地规则都可能含个人信息。localStorage 与 IndexedDB 不是加密存储；共享设备应使用独立浏览器配置并在必要时清除网站数据。
 
-## API 安全
+本地语音转写将临时音频上传私有 OSS，并向 DashScope 提供短时签名 URL；应给 `asr/` 配置短保留期。当前 Vercel 转写实现使用第三方临时上传服务，部署生产前必须确认其隐私、保留和合规性是否可接受。
 
-- 浏览器不直接持有 DashScope 服务端密钥，AI 与转写请求经过本地/Vercel 服务端代理。
-- 代理错误响应应避免回显 secret；调试日志只允许记录脱敏信息。
-- 公开部署必须在 Vercel 项目设置中启用 Deployment Protection，或另行实现身份认证；环境变量本身不构成访问控制。
-- 飞书 Base Token、Table ID 等配置缺失时不得发送残缺请求。
+## 部署与接口
+
+- CORS 只允许明确的 Android 与开发 Origin，禁止 `Access-Control-Allow-Origin: *`。
+- Vercel 不会继承本地 `.env`，必须单独配置环境变量。
+- 环境变量不是访问控制；公开部署应启用 Deployment Protection 或实现认证。
+- 排障日志、截图和文档只能使用脱敏信息。

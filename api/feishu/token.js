@@ -6,6 +6,7 @@
  */
 
 const https = require('https');
+const { applyCors } = require('../../cors');
 
 function safeSend(res, status, data) {
   if (res.headersSent) {
@@ -16,14 +17,7 @@ function safeSend(res, status, data) {
 }
 
 module.exports = async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-  if (req.method === 'OPTIONS') {
-    res.status(204).end();
-    return;
-  }
+  if (applyCors(req, res, ['POST', 'OPTIONS'])) return;
 
   const APP_ID = process.env.FEISHU_APP_ID || '';
   const APP_SECRET = process.env.FEISHU_APP_SECRET || '';

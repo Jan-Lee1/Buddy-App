@@ -4,7 +4,10 @@
   "description": "个人管理系统 - 包含记账、阅读、日记、习惯打卡、日程安排等功能",
   "private": true,
   "scripts": {
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "prepare:android": "node scripts/prepare-web.js",
+    "sync:android": "npm run prepare:android && npx cap sync android",
+    "test:android": "node test/android-container.test.js"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -15,5 +18,10 @@
     "habit-tracker",
     "finance"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor/android": "^8.5.0",
+    "@capacitor/cli": "^8.5.0",
+    "@capacitor/core": "^8.5.0"
+  }
 }

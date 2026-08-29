@@ -1,33 +1,41 @@
-# 部署与运行
+# 运行与部署
 
 ## 本地运行
 
-要求 Node.js 18 或更高版本；项目无运行时 npm 依赖。
+要求 Node.js 18+，并按所用功能在根目录 `.env` 配置变量：
 
 ```powershell
 node server.js
 ```
 
-浏览器访问 `http://localhost:3000`。Windows 也可使用 `启动应用.bat`。
+服务监听 `127.0.0.1:3000`，访问 `http://localhost:3000`。运行终端必须保持打开；关闭后所有 `/api/*` 请求都会失败。
 
-手机桌面入口需要通过 HTTPS 部署站点访问（localhost 开发环境也支持）。在手机浏览器中选择“安装应用”或“添加到主屏幕”；安装后的默认入口为记账。
+启动后先验证：
 
-## 环境变量
+```powershell
+Invoke-WebRequest http://localhost:3000/api/app/status -UseBasicParsing
+```
 
-- `DASHSCOPE_API_KEY`：AI 与语音转写。
-- `FEISHU_APP_ID`、`FEISHU_APP_SECRET`：服务端获取飞书 token。
-- `OSS_REGION`、`OSS_BUCKET`、`OSS_ACCESS_KEY_ID`、`OSS_ACCESS_KEY_SECRET`、可选 `OSS_ENDPOINT`：语音临时音频上传。
+响应中的 `feishu`、`ai` 应与 `.env` 一致。Token 连通性通过页面连接状态或 `POST /api/feishu/token` 验证，但不得记录 token 内容。
 
-飞书 Base Token、Table ID 等前端配置按项目设置界面提供；真实凭据不得写入 Git。
+双击 `启动应用.bat` 也可启动当前目录的 `server.js`；脚本以自身所在目录定位项目，不会关闭其他占用 3000 端口的进程。窗口保持打开时服务持续运行。
 
-页面启动会通过 `/api/app/status` 自动识别服务端的飞书和 AI 配置，无需在浏览器填写或保存 App Secret、DashScope Key。公开 Vercel 部署还必须在项目设置中启用 Deployment Protection；该账号级设置不能由本仓库代码代替。
+## PWA 排障
+
+Service Worker 会缓存页面资源。服务停止后浏览器可能仍显示缓存页面，但 API 不可用。应先启动 Node 服务、验证状态接口、注销 Service Worker/清除 `localhost` 站点数据，再强制刷新。缓存不能替代后端。
+
+## Android
+
+```powershell
+npm run prepare:android
+npm run sync:android
+npm run test:android
+```
+
+在 Android Studio 打开 `android/` 并构建 debug APK。每次修改根目录静态资源或 `app-config.js` 后都必须重新同步和打包。Android API 服务端必须是 HTTPS 地址。
 
 ## Vercel
 
-`vercel.json` 将 DashScope、飞书 token、语音转写和飞书多维表代理映射到 `api/` Functions。飞书请求 `/api/bitable/*` 由 `api/bitable/[...path].js` 承接。部署后应先验证健康页面，再按 `docs/TEST.md` 执行 AI、语音和飞书集成回归。
+在 Vercel 单独配置 DashScope、飞书和所需的转写变量，然后部署 `vercel.json` 与 `api/`。部署后依次验证状态、Token、AI、飞书代理和转写。Android 真机还需验证录音授权、HTTPS API 和 CORS。
 
-## 故障排查
-
-- 本地保存成功但飞书失败：检查记录是否保持 `pending`，再检查 token、Base Token、Table ID 和飞书响应日志。
-- 语音失败：检查 DashScope、OSS 环境变量及 OSS 生命周期/签名 URL 有效期。
-- AI 失败：确认 `DASHSCOPE_API_KEY`，并验证本地规则回退是否仍可用。
+本地与 Vercel 的语音临时文件实现不同；部署前不得假设二者使用相同的 OSS 或隐私策略。

@@ -1,5 +1,7 @@
+const { applyCors } = require('../../cors');
+
 module.exports = function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  if (applyCors(req, res, ['GET', 'OPTIONS'])) return;
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method Not Allowed' });
   return res.status(200).json({

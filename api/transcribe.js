@@ -3,6 +3,7 @@
 // 返回: { status: "processing", taskId: "xxx" } 或 { error: { message: "..." } }
 
 const https = require('https');
+const { applyCors } = require('../cors');
 
 // ── Multipart 文件解析（Buffer 逐字节搜索） ──
 function parseMultipartFile(bodyBuffer, boundary) {
@@ -139,12 +140,7 @@ function submitTranscriptionTask(fileUrl, apiKey) {
 
 // ── Vercel handler ──
 module.exports = async (req, res) => {
-  if (req.method === 'OPTIONS') {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    return res.status(200).end();
-  }
+  if (applyCors(req, res, ['POST', 'OPTIONS'])) return;
 
   const apiKey = process.env.DASHSCOPE_API_KEY || process.env.DASHSCOPE_KEY || '';
   if (!apiKey) {
@@ -176,11 +172,9 @@ module.exports = async (req, res) => {
     const publicUrl = await uploadToLitterbox(parsed.buffer, parsed.filename, mime);
     const taskId = await submitTranscriptionTask(publicUrl, apiKey);
 
-    res.setHeader('Access-Control-Allow-Origin', '*');
     return res.status(200).json({ status: 'processing', taskId });
   } catch (err) {
     console.error('[Transcribe] 失败:', err.message);
-    res.setHeader('Access-Control-Allow-Origin', '*');
     return res.status(500).json({ error: { message: err.message } });
   }
 };

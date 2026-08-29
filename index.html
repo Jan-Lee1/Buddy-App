@@ -531,6 +531,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",R
 <!-- ====== Toast ====== -->
 <div class="toast-container" id="toastContainer"></div>
 
+<script src="/api-client.js"></script>
+<script src="/app-config.js"></script>
 <script>
 /* ===================================================================
  *   CONFIG (no hardcoded credentials)
@@ -564,11 +566,16 @@ function saveConfigObj(c) {
 let cfg = { baseToken: 'ZgdibzjlCazLvRsFErnc5QcJnlc', tables: { ...DEFAULT_TABLES } };
 let serverConfig = { checked: false, feishu: false, ai: false };
 function hasCredentials() { return !!(cfg.baseToken && serverConfig.feishu); }
+function apiUrl(path) {
+  const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const baseUrl = PMSApiClient.resolveApiBaseUrl({ isNative, config: window.APP_CONFIG });
+  return PMSApiClient.toApiUrl(path, baseUrl);
+}
 
 async function loadServerConfig() {
   if (location.protocol === 'file:') return serverConfig;
   try {
-    const resp = await fetch('/api/app/status');
+    const resp = await fetch(apiUrl('/api/app/status'));
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
     serverConfig = { checked: true, feishu: !!data.feishu, ai: !!data.ai };
@@ -919,7 +926,7 @@ const DataManager = {
 const FeishuAPI = {
   // 只要不是 file:// 协议，都使用 /api 代理路径（本地 localhost 和 Vercel 部署均适用）
   get _baseUrl() {
-    return (location.protocol === 'file:') ? 'https://open.feishu.cn/open-apis' : '/api';
+    return apiUrl('/api');
   },
   _token: null, _tokenExpires: 0,
 
@@ -930,10 +937,11 @@ const FeishuAPI = {
     if (location.protocol === 'file:') {
       throw new Error('当前通过 file:// 协议打开，浏览器禁止访问网络。请使用本地服务器访问');
     }
+    const tokenUrl = apiUrl('/api/feishu/token');
 
     // ── 第一步：优先使用服务端 Token 端点（凭据存储在环境变量中，安全不暴露给前端）──
     try {
-      const resp = await fetch('/api/feishu/token', {
+      const resp = await fetch(tokenUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json; charset=UTF-8' },
         body: '{}'
@@ -1436,7 +1444,7 @@ const AIClient = {
     const aiCfg = (cfg && cfg.ai) || {};
     const model = aiCfg.model || 'qwen3.7-max';
 
-    const resp = await fetch('/api/dashscope/chat/completions', {
+    const resp = await fetch(apiUrl('/api/dashscope/chat/completions'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1673,7 +1681,7 @@ const Voice = {
       // ── 阶段一：上传音频 + 提交转写任务 ──
       Debug.log('📤 上传音频并提交转写任务...', 'info');
 
-      const resp = await fetch('/api/transcribe', {
+      const resp = await fetch(apiUrl('/api/transcribe'), {
         method: 'POST',
         body: formData
       });
@@ -1729,7 +1737,7 @@ const Voice = {
       }
 
       try {
-        const resp = await fetch(`/api/transcribe/status?taskId=${taskId}`);
+        const resp = await fetch(apiUrl(`/api/transcribe/status?taskId=${taskId}`));
         if (!resp.ok) {
           Debug.log(`⚠️ 轮询返回 ${resp.status}，继续等待...`, 'warn');
           continue;
@@ -3166,7 +3174,8 @@ function clearLastAiParse(module) {
   const launchModule = new URLSearchParams(location.search).get('module');
   switchModule(['finance', 'habit', 'reading', 'diary', 'schedule'].includes(launchModule) ? launchModule : 'finance');
 
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  const isNativeApp = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform();
+  if (!isNativeApp && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('/service-worker.js').catch(error => console.warn('Service worker 注册失败:', error));
   }
 

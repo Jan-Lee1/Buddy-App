@@ -1,20 +1,22 @@
-# 重要问题与排障记录
+# 可复用问题记录
 
-## ISSUE-001：飞书同步请求路径缺少表信息（已解决）
+## ISSUE-001：PWA 缓存可掩盖本地服务未运行
 
-- 现象：同步曾请求 `GET /api/bitable/v1/apps`，飞书返回 `404 text/plain`，前端随后把非 JSON 响应当作 JSON 解析。
-- 根因：前端构造 records URL 时未正确传入 Base Token、Table ID 和 records 路径。
-- 解决：统一由配置中的 `cfg.baseToken` 和模块 Table ID 构造 records URL；请求响应先读取文本并检查 JSON，非 JSON 错误包含 HTTP 状态、URL、Content-Type 和响应片段。
-- 防复发：发出请求前校验 Base Token 与 Table ID；保留同步去重和本地 pending 记录。
+- **现象**：`localhost` 页面仍显示，但 `/api/app/status`、飞书 Token 或其他 API 请求失败。
+- **根因**：Service Worker 可回退到缓存页面；缓存页面不代表 Node 服务仍监听 3000 端口。
+- **处理**：启动 `node server.js`，验证状态接口，注销 Service Worker、清除站点数据并强制刷新。
+- **防复发**：先验证 `/api/app/status`，不要只看页面是否显示。
 
-### 2026-08-23 补充：Vercel 多段代理路由
+## ISSUE-002：Token 502 位于服务端外部连接阶段
 
-- 现象：浏览器请求完整的 `/api/bitable/v1/apps/.../records`，但 Vercel 返回 `404 text/plain NOT_FOUND`，请求未进入代理函数。
-- 根因：无框架部署中仅靠文件名的多段动态路由未被当前部署可靠匹配。
-- 解决：在 `vercel.json` 显式将 `/api/bitable/:path*` 重写到 `api/bitable/[...path]`，并把路径作为 `path` 查询参数传给函数。
+- **现象**：`POST /api/feishu/token` 返回 502，前端提示服务端凭据不可用。
+- **根因范围**：请求已进入本地 API；问题在服务端到 `open.feishu.cn` 的网络、代理、运行权限或飞书凭据，而非页面 API 路径。
+- **处理**：先检查 `feishu:true`，再从运行 `server.js` 的同一环境验证外网和 Token；不得输出凭据。
 
-## ISSUE-002：外部语音/飞书集成依赖运行环境配置
+## ISSUE-003：Windows 启动脚本的过期绝对路径（已修复）
 
-- 影响：未配置 DashScope、OSS 或飞书凭据时，相关功能不能完成外部调用，但不应阻止本地记录保存。
-- 处理：服务端从环境变量读取密钥；前端保存与后台同步解耦，失败记录保留为 `pending`。
-- 防复发：发布前按 `docs/OPERATIONS.md` 配置检查，并按 `docs/TEST.md` 执行带凭据的集成回归。
+原脚本指向旧工作区，并会强制关闭占用 3000 端口的进程。现改用 `%~dp0` 定位当前脚本目录，以前台方式运行 `node server.js`，不再杀进程。
+
+## ISSUE-004：Vercel 多段飞书代理路由
+
+`vercel.json` 将 `/api/bitable/:path*` 重写到 `api/bitable/[...path]`，函数以查询参数重建目标路径，避免多段路径未命中 Function。

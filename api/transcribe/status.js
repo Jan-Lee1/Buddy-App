@@ -3,6 +3,7 @@
 // 返回: { status: "processing"|"completed"|"failed", text?: "..." } 或 { error: { message: "..." } }
 
 const https = require('https');
+const { applyCors } = require('../../cors');
 
 const DASHSCOPE_HOST = 'dashscope.aliyuncs.com';
 
@@ -37,12 +38,7 @@ function downloadText(url) {
 
 // ── Vercel handler ──
 module.exports = async (req, res) => {
-  if (req.method === 'OPTIONS') {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    return res.status(200).end();
-  }
+  if (applyCors(req, res, ['GET', 'OPTIONS'])) return;
 
   const apiKey = process.env.DASHSCOPE_API_KEY || process.env.DASHSCOPE_KEY || '';
   if (!apiKey) {
@@ -113,7 +109,6 @@ module.exports = async (req, res) => {
         text = transBody.trim();
       }
 
-      res.setHeader('Access-Control-Allow-Origin', '*');
       return res.json({ status: 'completed', text });
     }
 
@@ -121,7 +116,6 @@ module.exports = async (req, res) => {
 
   } catch (err) {
     console.error('[TranscribeStatus] 失败:', err.message);
-    res.setHeader('Access-Control-Allow-Origin', '*');
     return res.status(500).json({ error: { message: err.message } });
   }
 };

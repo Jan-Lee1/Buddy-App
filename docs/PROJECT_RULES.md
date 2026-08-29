@@ -1,38 +1,17 @@
-# 日常项目规则
+# 项目文档规则
 
-`PROJECT_SETUP.md` 只用于初始化项目文档体系；后续普通任务不默认读取它。
+## 职责
 
-## 文档路径
+- `README.md`：安装、配置、运行与使用入口。
+- `PROJECT.md`：当前定位、范围与边界。
+- `REQUIREMENTS.md`：有效业务规则与验收。
+- `ARCHITECTURE.md`：当前实现、数据流、接口边界和目录树。
+- `API.md`、`DATABASE.md`、`SECURITY.md`、`OPERATIONS.md`：专项事实。
+- `DECISIONS.md`：长期取舍；`TEST.md`：回归与验证；`ISSUES.md`：可复用问题。
+- `CHANGELOG.md`：已验收发布；`tasks/CURRENT_TASK.md`：当前任务状态。
 
-- 根目录：`AGENTS.md`（项目入口）、`README.md`（使用说明）。
-- 当前事实：`docs/PROJECT.md`、`docs/REQUIREMENTS.md`、`docs/ARCHITECTURE.md`，以及按需的 `API.md`、`DATABASE.md`、`SECURITY.md`、`OPERATIONS.md`。
-- 历史事实：`docs/DECISIONS.md`、`docs/CHANGELOG.md`、`docs/ISSUES.md`、`tasks/archive/`。
-- 当前任务：`tasks/CURRENT_TASK.md`。
+## 读取与更新
 
-## 日常读取规则
+每个任务先读根目录 `AGENTS.md`、本文件、`PROJECT.md`、`ARCHITECTURE.md`、`DECISIONS.md` 和 `tasks/CURRENT_TASK.md`，再按任务类型读取专项文档。
 
-每个任务先读取 `AGENTS.md`、本文件、`docs/PROJECT.md`、`docs/ARCHITECTURE.md`、`docs/DECISIONS.md` 和 `tasks/CURRENT_TASK.md`。随后只按任务类型读取必要文档：需求读取 `REQUIREMENTS.md`，接口读取 `API.md`，数据读取 `DATABASE.md`，安全读取 `SECURITY.md`，部署读取 `OPERATIONS.md`，排障读取 `ISSUES.md` 与 `TEST.md`，版本问题读取 `CHANGELOG.md`。
-
-不默认读取全部历史、全部文档或 `PROJECT_SETUP.md`。
-
-## 文档更新映射
-
-| 变化 | 更新主文档 |
-| --- | --- |
-| 项目定位或对外使用方式 | `README.md`、`PROJECT.md` |
-| 当前需求或业务规则 | `REQUIREMENTS.md` |
-| 架构、模块、数据流 | `ARCHITECTURE.md` |
-| API、数据模型、安全、部署 | 对应条件文档；必要时同步 `ARCHITECTURE.md` |
-| 长期方案取舍 | `DECISIONS.md` |
-| 测试策略或关键验收 | `TEST.md` |
-| 有复用价值的问题结论 | `ISSUES.md` |
-| 已验收的正式版本 | `CHANGELOG.md` |
-| 当前任务状态 | `tasks/CURRENT_TASK.md` |
-
-## 当前事实与历史事实
-
-当前事实只写系统现在的目标、需求、架构和运行方式；历史事实只写决策原因、已交付版本、问题结论和归档任务。每项重要事实保留一个主要归属文档，避免跨文档复制和冲突。
-
-## 任务完成后的文档同步
-
-完成任务后，先更新 `tasks/CURRENT_TASK.md` 的结果；再仅同步实际受到影响的主文档和相关测试记录。用户验收并形成正式迭代后才更新 `CHANGELOG.md`；需要保留任务历史时归档到 `tasks/archive/`。
+文档只记录已实现或已验证事实。发生冲突时以当前代码、任务和验证结果复核；一项事实只保留一个主要归属。任务完成后先更新 `CURRENT_TASK.md`，再更新受影响主文档；只有正式验收后才更新 `CHANGELOG.md`。
