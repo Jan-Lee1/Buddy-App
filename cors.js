@@ -11,6 +11,7 @@ function applyCors(req, res, methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE',
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Methods', methods.join(', '));
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-DashScope-Key');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Vary', 'Origin');
   }
   if (req.method === 'OPTIONS') {

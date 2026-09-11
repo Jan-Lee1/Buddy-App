@@ -32,7 +32,7 @@ npm run sync:android
 npm run test:android
 ```
 
-在 Android Studio 打开 `android/` 并构建 debug APK。每次修改根目录静态资源或 `app-config.js` 后都必须重新同步和打包。Android API 服务端必须是 HTTPS 地址。
+在 Android Studio 打开 `android/` 并构建 debug APK。每次修改根目录静态资源或 `app-config.js` 后都必须重新同步和打包；修改 Android 权限清单时也必须重新打包。Android API 服务端必须是 HTTPS 地址。
 
 ## Vercel
 

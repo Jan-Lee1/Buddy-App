@@ -4,6 +4,7 @@
 
 const https = require('https');
 const { applyCors } = require('../cors');
+const { requireAuth } = require('../auth');
 
 // ── Multipart 文件解析（Buffer 逐字节搜索） ──
 function parseMultipartFile(bodyBuffer, boundary) {
@@ -141,6 +142,7 @@ function submitTranscriptionTask(fileUrl, apiKey) {
 // ── Vercel handler ──
 module.exports = async (req, res) => {
   if (applyCors(req, res, ['POST', 'OPTIONS'])) return;
+  if (!requireAuth(req, res)) return;
 
   const apiKey = process.env.DASHSCOPE_API_KEY || process.env.DASHSCOPE_KEY || '';
   if (!apiKey) {

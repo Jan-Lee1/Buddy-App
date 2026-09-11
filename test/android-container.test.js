@@ -12,6 +12,7 @@ assert.match(config, /"appId":\s*"com\.personalmanagement\.app"/);
 assert.match(config, /"webDir":\s*"web"/);
 assert.match(manifest, /android\.permission\.INTERNET/);
 assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
+assert.match(manifest, /android\.permission\.MODIFY_AUDIO_SETTINGS/);
 assert.match(html, /app-config\.js/);
 assert.match(gradleProperties, /^android\.overridePathCheck=true$/m);
 const appConfig = fs.readFileSync(path.join(root, 'web', 'app-config.js'), 'utf8');

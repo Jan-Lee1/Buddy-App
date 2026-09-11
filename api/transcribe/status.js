@@ -4,6 +4,7 @@
 
 const https = require('https');
 const { applyCors } = require('../../cors');
+const { requireAuth } = require('../../auth');
 
 const DASHSCOPE_HOST = 'dashscope.aliyuncs.com';
 
@@ -39,6 +40,7 @@ function downloadText(url) {
 // ── Vercel handler ──
 module.exports = async (req, res) => {
   if (applyCors(req, res, ['GET', 'OPTIONS'])) return;
+  if (!requireAuth(req, res)) return;
 
   const apiKey = process.env.DASHSCOPE_API_KEY || process.env.DASHSCOPE_KEY || '';
   if (!apiKey) {

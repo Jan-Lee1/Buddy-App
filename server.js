@@ -12,6 +12,7 @@ const http = require('http');
 const https = require('https');
 const crypto = require('crypto');
 const { applyCors } = require('./cors');
+const { configured: authConfigured, createSession, getCookie, requireAuth, sessionCookie, validatePassword, verifySession } = require('./auth');
 const PORT = 3000;
 const STATIC_DIR = __dirname;
 
@@ -374,6 +375,32 @@ function sendAppStatus(res) {
   }));
 }
 
+function sendJson(res, statusCode, payload, headers = {}) {
+  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8', ...headers });
+  res.end(JSON.stringify(payload));
+}
+
+function handleAuth(req, res) {
+  if (req.url === '/api/auth/status' && req.method === 'GET') {
+    sendJson(res, 200, { required: true, configured: authConfigured(), authenticated: authConfigured() && verifySession(getCookie(req), process.env.AUTH_SESSION_SECRET) });
+    return true;
+  }
+  if (req.url === '/api/auth/logout' && req.method === 'POST') {
+    res.writeHead(204, { 'Set-Cookie': sessionCookie(req, '', 0) }); res.end(); return true;
+  }
+  if (req.url !== '/api/auth/login' || req.method !== 'POST') return false;
+  let body = '';
+  req.on('data', chunk => { body += chunk; });
+  req.on('end', () => {
+    let password = '';
+    try { password = JSON.parse(body || '{}').password; } catch {}
+    if (!authConfigured()) return sendJson(res, 503, { error: '服务端访问保护未配置' });
+    if (!validatePassword(password, process.env.APP_ACCESS_PASSWORD)) return sendJson(res, 401, { error: '密码错误' });
+    res.writeHead(204, { 'Set-Cookie': sessionCookie(req, createSession(process.env.AUTH_SESSION_SECRET)) }); res.end();
+  });
+  return true;
+}
+
 /* ================================================================
  *  TRANSCRIBE: 语音转写 (MediaRecorder → Paraformer)
  *  接收音频文件 → 异步提交 DashScope Paraformer → 轮询结果 → 返回文本
@@ -584,6 +611,9 @@ const server = http.createServer((req, res) => {
   console.log(`[Request] ${req.method} ${req.url}`);
 
   if (applyCors(req, res)) return;
+
+  if (handleAuth(req, res)) return;
+  if (req.url.startsWith('/api/') && !requireAuth(req, res)) return;
 
   if (req.url === '/api/app/status' && req.method === 'GET') {
     sendAppStatus(res);

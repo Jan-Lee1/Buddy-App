@@ -7,6 +7,7 @@
 
 const https = require('https');
 const { applyCors } = require('../../cors');
+const { requireAuth } = require('../../auth');
 
 function safeSend(res, status, data) {
   if (res.headersSent) {
@@ -18,6 +19,7 @@ function safeSend(res, status, data) {
 
 module.exports = async function handler(req, res) {
   if (applyCors(req, res, ['POST', 'OPTIONS'])) return;
+  if (!requireAuth(req, res)) return;
 
   const APP_ID = process.env.FEISHU_APP_ID || '';
   const APP_SECRET = process.env.FEISHU_APP_SECRET || '';

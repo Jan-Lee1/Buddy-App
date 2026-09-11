@@ -4,10 +4,12 @@
  */
 const https = require('https');
 const { applyCors } = require('../../cors');
+const { requireAuth } = require('../../auth');
 const FEISHU_HOST = 'open.feishu.cn';
 
 module.exports = async function handler(req, res) {
   if (applyCors(req, res)) return;
+  if (!requireAuth(req, res)) return;
 
   try {
     const pathSegments = req.query && req.query.path;

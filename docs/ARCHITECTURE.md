@@ -20,12 +20,12 @@ Android Capacitor WebView
 ## 数据流
 
 ```text
-文本 / 语音转写 → AI 或本地规则 / Engine → 用户确认
-→ DataManager（pending）→ localStorage + IndexedDB
-→ BackgroundSync → 飞书去重、创建 → synced + record_id
+共享密码登录 → 文本 / 语音转写 → AI 或本地规则 / Engine → 用户确认
+→ DataManager（pending）→ localStorage + IndexedDB → 人工审核并点击同步
+→ 飞书去重、创建 → synced + record_id
 ```
 
-页面启动调用 `GET /api/app/status` 获取 `{ feishu, ai }`，不获取密钥。语音提交后轮询任务状态并回填文本。
+页面通过服务端签名 Cookie 维持共享访问会话；所有业务 API 均需会话。`GET /api/app/status` 在登录后获取 `{ feishu, ai }`，不获取密钥。语音提交后轮询任务状态并回填文本。
 
 本地转写使用私有 OSS 与短时签名 URL；当前 Vercel 转写入口使用 Litterbox 临时上传服务，属于运行时差异，生产部署前必须核对隐私与可用性。
 

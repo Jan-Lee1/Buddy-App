@@ -23,3 +23,6 @@ Thumbs.db
 # 临时文件
 *.tmp
 *.temp
+
+# 项目内便携构建工具
+.tools/

@@ -5,6 +5,7 @@
 
 const https = require('https');
 const { applyCors } = require('../../../cors');
+const { requireAuth } = require('../../../auth');
 
 const DASHSCOPE_HOST = 'dashscope.aliyuncs.com';
 const DASHSCOPE_API_KEY = process.env.DASHSCOPE_API_KEY || '';
@@ -25,6 +26,7 @@ function safeSend(res, status, data) {
 
 module.exports = async function handler(req, res) {
   if (applyCors(req, res, ['POST', 'OPTIONS'])) return;
+  if (!requireAuth(req, res)) return;
 
   if (req.method !== 'POST') {
     safeSend(res, 405, { error: { message: '仅支持 POST' } });
