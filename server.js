@@ -164,6 +164,23 @@ function proxyToDashScope(req, res) {
   let rawBody = '';
   req.on('data', (chunk) => { rawBody += chunk; });
   req.on('end', () => {
+    // ✅ 在这里：自动追加system提示词（治本，让模型尽量不乱输出）
+    let reqPayload;
+    try {
+      reqPayload = JSON.parse(rawBody);
+    } catch (e) {
+      reqPayload = { messages: [] };
+    }
+    // 检查是否已经有system，避免重复叠加
+    const hasSystem = reqPayload.messages?.some(m => m.role === 'system');
+    if (!hasSystem) {
+      reqPayload.messages.unshift({
+        role: "system",
+        content: "你是账单解析器。只输出严格标准JSON，禁止任何解释、前言、markdown代码块。所有引号使用双引号，不允许尾逗号，输出内容必须可以直接JSON.parse解析。"
+      });
+    }
+    const newBody = JSON.stringify(reqPayload);
+
     const cleanHeaders = {
       'host': DASHSCOPE_HOST,
       'accept': 'application/json',
@@ -180,7 +197,7 @@ function proxyToDashScope(req, res) {
       timeout: 60000,
     };
 
-    console.log(`[DashScope] ${req.method} ${targetPath} (${rawBody.length} bytes)`);
+    console.log(`[DashScope] ${req.method} ${targetPath} (${newBody.length} bytes)`);
 
     const proxyReq = https.request(options, (proxyRes) => {
       let resBody = '';
@@ -196,6 +213,26 @@ function proxyToDashScope(req, res) {
       res.writeHead(proxyRes.statusCode, resHeaders);
 
       proxyRes.on('end', () => {
+        // ✅ 清洗逻辑：提取content，清理markdown，再回填回去
+        try {
+          const respObj = JSON.parse(resBody);
+          if (respObj.choices?.[0]?.message?.content) {
+            let content = respObj.choices[0].message.content;
+            // 清洗函数
+            content = content.replace(/```(json)?\n?/gi, "").replace(/\n?```/g, "");
+            const start = content.indexOf("{");
+            const end = content.lastIndexOf("}");
+            if (start >= 0 && end >= 0) {
+              content = content.slice(start, end + 1);
+            }
+            respObj.choices[0].message.content = content.trim();
+            resBody = JSON.stringify(respObj);
+          }
+        } catch (parseErr) {
+          // 如果阿里云返回本身不是合法JSON，直接原样返回，不处理
+          console.log('[DashScope] 响应外层非JSON，跳过清洗');
+        }
+
         console.log(`[DashScope] Response ${proxyRes.statusCode} for ${targetPath}`);
         res.end(resBody);
       });
@@ -213,7 +250,7 @@ function proxyToDashScope(req, res) {
       res.end(JSON.stringify({ error: { message: 'DashScope 请求超时' } }));
     });
 
-    proxyReq.write(rawBody);
+    proxyReq.write(newBody);
     proxyReq.end();
   });
 }
